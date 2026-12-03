@@ -1,27 +1,16 @@
 <?xml version="1.0" ?>
-<!-- AutoFleet-Edge single-robot simulation world.
-     One blue differential-drive robot; odometry plugin baseline: 20 Hz.
-     Movement is controlled by the AutoFleet-Edge odometry-feedback controller. -->
 <sdf version="1.6">
   <world name="diff_drive">
-
     <physics name="1ms" type="ignored">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1.0</real_time_factor>
     </physics>
-    <plugin
-      filename="ignition-gazebo-physics-system"
-      name="gz::sim::systems::Physics">
+    <plugin filename="ignition-gazebo-physics-system" name="gz::sim::systems::Physics">
     </plugin>
-    <plugin
-      filename="ignition-gazebo-user-commands-system"
-      name="gz::sim::systems::UserCommands">
+    <plugin filename="ignition-gazebo-user-commands-system" name="gz::sim::systems::UserCommands">
     </plugin>
-    <plugin
-      filename="ignition-gazebo-scene-broadcaster-system"
-      name="gz::sim::systems::SceneBroadcaster">
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster">
     </plugin>
-
     <light type="directional" name="sun">
       <cast_shadows>true</cast_shadows>
       <pose>0 0 10 0 0 0</pose>
@@ -35,7 +24,6 @@
       </attenuation>
       <direction>-0.5 0.1 -0.9</direction>
     </light>
-
     <model name="ground_plane">
       <static>true</static>
       <link name="link">
@@ -62,11 +50,9 @@
         </visual>
       </link>
     </model>
-
-    <model name='vehicle_blue'>
+    <model name="vehicle_blue">
       <pose>0 2 0.325 0 -0 0</pose>
-
-      <link name='chassis'>
+      <link name="chassis">
         <pose>-0.151427 -0 0.175 0 -0 0</pose>
         <inertial>
           <mass>1.14395</mass>
@@ -79,7 +65,7 @@
             <izz>0.481014</izz>
           </inertia>
         </inertial>
-        <visual name='visual'>
+        <visual name="visual">
           <geometry>
             <box>
               <size>2.01142 1 0.568726</size>
@@ -91,7 +77,7 @@
             <specular>0.0 0.0 1.0 1</specular>
           </material>
         </visual>
-        <collision name='collision'>
+        <collision name="collision">
           <geometry>
             <box>
               <size>2.01142 1 0.568726</size>
@@ -99,8 +85,7 @@
           </geometry>
         </collision>
       </link>
-
-      <link name='left_wheel'>
+      <link name="left_wheel">
         <pose>0.554283 0.625029 -0.025 -1.5707 0 0</pose>
         <inertial>
           <mass>2</mass>
@@ -113,7 +98,7 @@
             <izz>0.125</izz>
           </inertia>
         </inertial>
-        <visual name='visual'>
+        <visual name="visual">
           <geometry>
             <sphere>
               <radius>0.3</radius>
@@ -125,7 +110,7 @@
             <specular>0.2 0.2 0.2 1</specular>
           </material>
         </visual>
-        <collision name='collision'>
+        <collision name="collision">
           <geometry>
             <sphere>
               <radius>0.3</radius>
@@ -133,8 +118,7 @@
           </geometry>
         </collision>
       </link>
-
-      <link name='right_wheel'>
+      <link name="right_wheel">
         <pose>0.554282 -0.625029 -0.025 -1.5707 0 0</pose>
         <inertial>
           <mass>2</mass>
@@ -147,7 +131,7 @@
             <izz>0.125</izz>
           </inertia>
         </inertial>
-        <visual name='visual'>
+        <visual name="visual">
           <geometry>
             <sphere>
               <radius>0.3</radius>
@@ -159,7 +143,7 @@
             <specular>0.2 0.2 0.2 1</specular>
           </material>
         </visual>
-        <collision name='collision'>
+        <collision name="collision">
           <geometry>
             <sphere>
               <radius>0.3</radius>
@@ -167,8 +151,7 @@
           </geometry>
         </collision>
       </link>
-
-      <link name='caster'>
+      <link name="caster">
         <pose>-0.957138 -0 -0.125 0 -0 0</pose>
         <inertial>
           <mass>1</mass>
@@ -181,7 +164,7 @@
             <izz>0.1</izz>
           </inertia>
         </inertial>
-        <visual name='visual'>
+        <visual name="visual">
           <geometry>
             <sphere>
               <radius>0.2</radius>
@@ -193,7 +176,7 @@
             <specular>0.2 0.2 0.2 1</specular>
           </material>
         </visual>
-        <collision name='collision'>
+        <collision name="collision">
           <geometry>
             <sphere>
               <radius>0.2</radius>
@@ -201,8 +184,7 @@
           </geometry>
         </collision>
       </link>
-
-      <joint name='left_wheel_joint' type='revolute'>
+      <joint name="left_wheel_joint" type="revolute">
         <parent>chassis</parent>
         <child>left_wheel</child>
         <axis>
@@ -213,8 +195,7 @@
           </limit>
         </axis>
       </joint>
-
-      <joint name='right_wheel_joint' type='revolute'>
+      <joint name="right_wheel_joint" type="revolute">
         <parent>chassis</parent>
         <child>right_wheel</child>
         <axis>
@@ -225,15 +206,11 @@
           </limit>
         </axis>
       </joint>
-
-      <joint name='caster_wheel' type='ball'>
+      <joint name="caster_wheel" type="ball">
         <parent>chassis</parent>
         <child>caster</child>
       </joint>
-
-      <plugin
-        filename="ignition-gazebo-diff-drive-system"
-        name="gz::sim::systems::DiffDrive">
+      <plugin filename="ignition-gazebo-diff-drive-system" name="gz::sim::systems::DiffDrive">
         <left_joint>left_wheel_joint</left_joint>
         <right_joint>right_wheel_joint</right_joint>
         <wheel_separation>1.25</wheel_separation>
@@ -248,9 +225,256 @@
         <max_angular_velocity>1</max_angular_velocity>
         <min_angular_velocity>-1</min_angular_velocity>
       </plugin>
-
+      <link name="lidar_link">
+        <pose>0.65 0 0.45 0 0 0</pose>
+        <inertial>
+          <mass>0.05</mass>
+          <inertia>
+            <ixx>0.001</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0.001</iyy>
+            <iyz>0</iyz>
+            <izz>0.001</izz>
+          </inertia>
+        </inertial>
+        <sensor name="front_lidar" type="gpu_lidar">
+          <pose>0 0 0 0 0 0</pose>
+          <topic>/model/vehicle_blue/scan</topic>
+          <gz_frame_id>vehicle_blue/lidar_link</gz_frame_id>
+          <update_rate>10</update_rate>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>360</samples>
+                <resolution>1</resolution>
+                <min_angle>-3.14159265</min_angle>
+                <max_angle>3.14159265</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0</min_angle>
+                <max_angle>0</max_angle>
+              </vertical>
+            </scan>
+            <range>
+              <min>0.15</min>
+              <max>10.0</max>
+              <resolution>0.01</resolution>
+            </range>
+          </lidar>
+          <always_on>true</always_on>
+          <visualize>true</visualize>
+        </sensor>
+      </link>
+      <joint name="lidar_fixed_joint" type="fixed">
+        <parent>chassis</parent>
+        <child>lidar_link</child>
+      </joint>
     </model>
-
-
+    <plugin filename="libignition-gazebo-sensors-system.so" name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <model name="arena_north_wall">
+      <static>true</static>
+      <pose>4.0 8.0 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>14.0 0.2 1.2</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>14.0 0.2 1.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="arena_south_wall">
+      <static>true</static>
+      <pose>4.0 -4.0 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>14.0 0.2 1.2</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>14.0 0.2 1.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="arena_west_wall">
+      <static>true</static>
+      <pose>-3.0 2.0 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.2 12.0 1.2</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.2 12.0 1.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="arena_east_wall">
+      <static>true</static>
+      <pose>11.0 2.0 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.2 12.0 1.2</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.2 12.0 1.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="obstacle_a">
+      <static>true</static>
+      <pose>3.2 2.0 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.0 1.2 0.9</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.0 1.2 0.9</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="obstacle_b">
+      <static>true</static>
+      <pose>5.8 4.6 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.2 1.0 0.9</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.2 1.0 0.9</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="obstacle_c">
+      <static>true</static>
+      <pose>8.0 1.1 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.0 1.4 0.9</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.0 1.4 0.9</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="obstacle_d">
+      <static>true</static>
+      <pose>5.4 -1.0 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.4 1.0 0.9</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.4 1.0 0.9</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.22 0.30 0.38 1</ambient>
+            <diffuse>0.22 0.30 0.38 1</diffuse>
+            <specular>0.08 0.08 0.08 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
   </world>
 </sdf>

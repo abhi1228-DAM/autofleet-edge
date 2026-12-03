@@ -1,8 +1,10 @@
 # AutoFleet-Edge
 
-## Demo
+## Demo and integrated version
 
-https://github.com/user-attachments/assets/27201d6c-e82b-4532-8220-4e403787ac76
+Earlier controller demonstration: https://github.com/user-attachments/assets/27201d6c-e82b-4532-8220-4e403787ac76
+
+Latest integrated development: [AutoFleet-Edge physical AI integration branch](https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration). The connected RoboFix dashboard is on its [matching integration branch](https://github.com/abhi1228-DAM/robofix-ai/tree/feature/physical-ai-integration).
 
 A ROS 2 learning project that drives a simulated differential-drive vehicle to an `(x, y)` target using position feedback.
 
@@ -15,9 +17,13 @@ The current demo uses **ROS 2 Humble**, **Gazebo Fortress**, and **Python**, run
 - Turn toward a target, move forward, and slow down near the destination.
 - Send stop commands when the vehicle is within **0.10 m** of the target.
 - Send stop commands on stale feedback, bridge loss, timeout, or Ctrl+C.
-- Run 16 offline tests for target selection, control calculations, and stopping decisions.
+- Run a single-blue-robot Gazebo world with a 360-sample GPU LiDAR, four test obstacles and arena boundary walls.
+- Bridge real simulated LaserScan messages and the simulation clock into ROS 2.
+- Publish validated odometry-to-base and static base-to-LiDAR TF transforms.
+- Prepare SLAM Toolbox and Nav2 launch/configuration files with a bounded, simulation-only speed profile.
+- Run 17 offline pytest checks plus 16 controller self-tests.
 
-This is a single-vehicle coordinate-control exercise. Mapping, obstacle avoidance, natural-language instructions, and fleet coordination are future work.
+The odometry-only coordinate controller remains the baseline. The LiDAR and TF layers are live-tested; SLAM mapping and Nav2 obstacle-aware navigation are not yet runtime-verified because the development container could not access the official ROS package repositories.
 
 ## How the controller works
 
@@ -45,7 +51,12 @@ Target coordinates use the incoming odometry frame, observed as `vehicle_blue/od
 | `experiment_logger.py` | Records each completed controller run to `experiments/navigation_runs.csv`, including outcome, duration, path length, final odometry error, frame and sample count. |
 | `test_experiment_logger.py` | Offline tests for experiment metric validation and CSV persistence. |
 | `simulation/worlds/autofleet_single_robot.sdf` | Single-blue-robot Gazebo world shared with the RoboFix integration profile; odometry plugin baseline is 20 Hz. |
-| `tests/test_single_robot_world.py` | Checks that the world contains one blue robot and the expected DiffDrive configuration. |
+| `tests/test_single_robot_world.py` | Checks the single-robot world and DiffDrive configuration. |
+| `ros2_ws/src/autofleet_navigation/` | ROS 2 package for the single-robot Gazebo/ROS bridge, odometry TF, LiDAR TF, SLAM Toolbox and Nav2 configuration. |
+| `ros2_ws/src/autofleet_navigation/config/slam_toolbox.yaml` | Mapping-mode SLAM Toolbox configuration using the actual odometry and LiDAR frames. |
+| `ros2_ws/src/autofleet_navigation/config/nav2_params.yaml` | Conservative Nav2 planner, controller and LiDAR costmap configuration. |
+| `ros2_ws/src/autofleet_navigation/launch/` | Sensor/TF bringup and full SLAM/Nav2 launch files. |
+| `tests/test_physical_ai_navigation.py` | Checks LiDAR SDF, arena obstacles, TF validation and launch/configuration consistency. |
 | `ros_action_bridge.py` | Earlier experiment that publishes one `PoseStamped` goal to `/goal_pose`. It does not drive this demo. |
 | `.devcontainer/` | Earlier development-container scaffold. The Mac workflow below uses a desktop image directly. |
 
@@ -118,36 +129,49 @@ docker exec --user ubuntu autofleet-desktop sudo apt-get install -y ros-humble-r
 
 Open [http://127.0.0.1:6080](http://127.0.0.1:6080) in your Mac browser to see the Ubuntu desktop. The image's default password is `ubuntu` if requested.
 
-### 3. Start Gazebo
+### 3. Build the navigation support package
 
-In a Mac Terminal, enter the container:
+From a Mac Terminal:
+
+```bash
+docker exec --user ubuntu autofleet-desktop mkdir -p /home/ubuntu/autofleet_ws/src
+docker cp ros2_ws/src/autofleet_navigation autofleet-desktop:/home/ubuntu/autofleet_ws/src/
+docker exec --user ubuntu autofleet-desktop bash -lc '
+  source /opt/ros/humble/setup.bash
+  cd /home/ubuntu/autofleet_ws
+  colcon build --symlink-install --packages-select autofleet_navigation
+'
+```
+
+### 4. Start the single-robot sensor and TF layer
+
+In a Mac Terminal:
 
 ```bash
 docker exec -it --user ubuntu autofleet-desktop bash
 ```
 
-When the prompt shows `ubuntu@...`, run:
+Inside the container:
 
 ```bash
 source /opt/ros/humble/setup.bash
-export DISPLAY=:1
-export LIBGL_ALWAYS_SOFTWARE=1
-ros2 launch ros_gz_sim gz_sim.launch.py gz_args:="-r /home/ubuntu/autofleet_single_robot.sdf"
+source /home/ubuntu/autofleet_ws/install/setup.bash
+ros2 launch autofleet_navigation physical_ai_sensors.launch.py
 ```
 
-Gazebo should appear in the browser desktop with exactly one blue robot. Keep this terminal open and the simulation unpaused.
+This starts the checked-in single-blue-robot world, the odometry/velocity/LiDAR/clock bridge, and the odometry and LiDAR TF publishers. It does not send a movement command. Keep this terminal running.
 
-Open a **second Mac Terminal window**, enter the container, and start the bridge for the blue robot only:
+To verify the actual sensor stream in another sourced shell:
 
 ```bash
-docker exec -it --user ubuntu autofleet-desktop bash
-source /opt/ros/humble/setup.bash
-ros2 run ros_gz_bridge parameter_bridge \
-  '/model/vehicle_blue/cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist' \
-  '/model/vehicle_blue/odometry@nav_msgs/msg/Odometry@gz.msgs.Odometry'
+ros2 topic hz /model/vehicle_blue/odometry
+ros2 topic hz /model/vehicle_blue/scan
+ros2 topic echo --once /model/vehicle_blue/scan --field header
 ```
 
-Keep the bridge running. Open a **third Mac Terminal window** and enter the container again:
+### 5. Drive the odometry-only baseline
+
+Open a **second Mac Terminal window** and enter the container again:
 
 ```bash
 docker exec -it --user ubuntu autofleet-desktop bash
@@ -165,7 +189,7 @@ After the first run finishes, try another target in the open area:
 python3 /home/ubuntu/autofleet_go_to.py --destination drop_off
 ```
 
-### 5. Check position feedback
+### 6. Check position feedback
 
 In a sourced Ubuntu shell:
 
@@ -214,6 +238,22 @@ AutoFleet-Edge was run against the single-blue-robot Gazebo world. The `loading_
 
 This is one smoke test, not a repeatability study or a comparison against a baseline. The final error is odometry-derived; no independent ground-truth measurement or obstacle-avoidance test was performed.
 
+The same live environment later reported 19.965 Hz odometry and 9.972 Hz LiDAR at a 1.0 median RTF. A 360-sample scan contained 346 finite returns; the nearest finite return in that sample was 2.0501 m. This confirms sensor transport and range data only, not SLAM or autonomous obstacle avoidance.
+
+## LiDAR, TF, SLAM and Nav2 integration
+
+The single-robot SDF includes a 360-sample GPU LiDAR configured for 10 Hz and a 0.15–10 m range. Four static obstacles and four arena walls provide a repeatable mapping scene. The ROS-Gazebo bridge exposes `/model/vehicle_blue/scan` and `/clock`; the `autofleet_navigation` package publishes odometry-to-base and base-to-LiDAR transforms.
+
+The live integration check on 2026-12-03 measured 19.965 Hz odometry, 9.972 Hz LiDAR and a median Gazebo RTF of 1.0. One scan contained 360 samples, 346 finite returns and a nearest finite return of 2.0501 m. These are sensor observations from one simulated scene, not proof of mapping or obstacle avoidance.
+
+SLAM Toolbox and Nav2 parameter files and launch orchestration are included in `ros2_ws/src/autofleet_navigation`. The full stack command, after installing `ros-humble-slam-toolbox` and `ros-humble-nav2-bringup`, is:
+
+```bash
+ros2 launch autofleet_navigation physical_ai_navigation.launch.py
+```
+
+The package repositories in the development container returned HTTP 403, so those runtime packages could not be installed. SLAM mapping, map saving, Nav2 planning and obstacle avoidance remain unverified. See [`docs/PHYSICAL_AI_NAVIGATION.md`](docs/PHYSICAL_AI_NAVIGATION.md) for the exact validation boundary and next steps.
+
 ## Experiment logging and research evaluation
 
 The controller records a completed run after fresh odometry and a velocity subscriber are available. The CSV is appended inside the container at `/home/ubuntu/experiments/navigation_runs.csv` when the documented shell workflow is used. Each row contains the run ID, UTC timestamps, target and initial/final odometry positions, odometry frame, elapsed time, estimated path length, final target error, controller outcome and odometry sample count.
@@ -231,7 +271,7 @@ python3 autofleet_go_to.py --self-test
 python3 -m pytest -q
 ```
 
-All 16 controller self-tests and 11 pytest tests (experiment logging and single-robot world configuration) passed during development. They cover turning direction, angle wrapping, arrival, speed limits, quaternion handling, stopping decisions, and convergence in a simple motion model. They also check that named targets reach the controller with the correct coordinates, coordinate commands still work, invalid arguments are rejected before ROS starts, and listing destinations does not start ROS. ROS and Gazebo are not required for these tests; they do not test live message transport or obstacle handling.
+All 16 controller self-tests and 17 pytest tests passed during development. The pytest suite includes experiment logging, single-robot world checks, LiDAR sensor configuration, TF validation and SLAM/Nav2 launch/configuration checks. They cover turning direction, angle wrapping, arrival, speed limits, quaternion handling, stopping decisions, and convergence in a simple motion model. They also check that named targets reach the controller with the correct coordinates, coordinate commands still work, invalid arguments are rejected before ROS starts, and listing destinations does not start ROS. ROS and Gazebo are not required for these tests; they do not test live message transport or obstacle handling.
 
 ## Troubleshooting
 
@@ -249,8 +289,9 @@ All 16 controller self-tests and 11 pytest tests (experiment logging and single-
 
 ## Limitations and next steps
 
-- The controller has no obstacle detection or path planning. Use the open simulation area.
-- Coordinates come from odometry. There is no map localization or Nav2 integration.
+- The coordinate controller itself has no obstacle detection or path planning; it remains a clear-lane odometry baseline.
+- The LiDAR and TF transport are verified, but SLAM Toolbox and Nav2 runtime packages could not be installed in the development container because its configured repositories returned HTTP 403.
+- There is no verified saved map, map localization, Nav2 goal execution or obstacle-avoidance result yet.
 - Stop commands require a running process and working transport; forcibly terminating the process or container prevents cleanup.
 - Physical robots, natural-language task parsing, and multiple-robot operation have not been validated.
 
