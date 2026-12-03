@@ -6,6 +6,8 @@
 
 **Current recorded simulation walkthrough (30 seconds):** [Watch the MP4](assets/autofleet-edge-demo.mp4).
 
+**Earlier alternate capture (42 seconds):** [Watch the preserved draft MP4](assets/autofleet-edge-demo-draft.mp4).
+
 **Earlier controller demonstration:** [Open the original GitHub-hosted video](https://github.com/user-attachments/assets/27201d6c-e82b-4532-8220-4e403787ac76).
 
 The local 42-second alternate/draft capture is preserved separately and is not presented as the final demo.
