@@ -2,7 +2,13 @@
 
 ## Demo and integrated version
 
-Earlier controller demonstration: https://github.com/user-attachments/assets/27201d6c-e82b-4532-8220-4e403787ac76
+![AutoFleet-Edge Gazebo simulation cover](assets/autofleet-edge-cover.jpg)
+
+**Current recorded simulation walkthrough (30 seconds):** [Watch the MP4](assets/autofleet-edge-demo.mp4).
+
+**Earlier controller demonstration:** [Open the original GitHub-hosted video](https://github.com/user-attachments/assets/27201d6c-e82b-4532-8220-4e403787ac76).
+
+The local 42-second alternate/draft capture is preserved separately and is not presented as the final demo.
 
 Latest integrated development: [AutoFleet-Edge physical AI integration branch](https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration). The connected RoboFix dashboard is on its [matching integration branch](https://github.com/abhi1228-DAM/robofix-ai/tree/feature/physical-ai-integration).
 
