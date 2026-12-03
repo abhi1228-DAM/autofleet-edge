@@ -45,7 +45,7 @@ class ExperimentRecorder:
         goal,
         initial_pose,
         frame,
-        csv_path="experiments/navigation_runs.csv",
+        csv_path=None,
         started_at=None,
     ):
         self.goal = _xy(goal)
@@ -56,6 +56,12 @@ class ExperimentRecorder:
             raise ValueError("Odometry frame is required.")
 
         self.frame = str(frame)
+        if csv_path is None:
+            csv_path = os.environ.get("AUTOFLEET_EXPERIMENT_LOG")
+        if not csv_path:
+            csv_path = os.path.join(
+                os.path.expanduser("~"), "experiments", "navigation_runs.csv"
+            )
         self.csv_path = os.fspath(csv_path)
         self.started_at = time.monotonic() if started_at is None else float(started_at)
 
