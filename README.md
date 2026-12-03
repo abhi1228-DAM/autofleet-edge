@@ -41,7 +41,9 @@ Target coordinates use the incoming odometry frame, observed as `vehicle_blue/od
 
 | File | Purpose |
 | --- | --- |
-| `autofleet_go_to.py` | Coordinate controller and its offline tests. |
+| `autofleet_go_to.py` | Coordinate controller, safe-stop handling and offline controller tests. |
+| `experiment_logger.py` | Records each completed controller run to `experiments/navigation_runs.csv`, including outcome, duration, path length, final odometry error, frame and sample count. |
+| `test_experiment_logger.py` | Offline tests for experiment metric validation and CSV persistence. |
 | `ros_action_bridge.py` | Earlier experiment that publishes one `PoseStamped` goal to `/goal_pose`. It does not drive this demo. |
 | `.devcontainer/` | Earlier development-container scaffold. The Mac workflow below uses a desktop image directly. |
 
@@ -189,15 +191,24 @@ Both reported errors were within the configured **10 cm arrival tolerance**. Dur
 
 These are individual observations based on the controller's odometry feedback. They do not establish repeatability or accuracy against an independent ground-truth measurement. An earlier coordinate-command run (`--x 0.0 --y 1.0`) reported a 0.037 m (3.7 cm) target error.
 
+## Experiment logging and research evaluation
+
+The controller records a completed run after fresh odometry and a velocity subscriber are available. The CSV is appended inside the container at `/home/ubuntu/experiments/navigation_runs.csv` when the documented shell workflow is used. Each row contains the run ID, UTC timestamps, target and initial/final odometry positions, odometry frame, elapsed time, estimated path length, final target error, controller outcome and odometry sample count.
+
+The logger measures odometry-derived values; it does not provide independent ground truth. A successful `ARRIVED` outcome is the controller's odometry-based arrival decision, not proof of obstacle avoidance, map-based localization or repeatable navigation. Compare multiple runs under controlled conditions before claiming an improvement.
+
+RoboFix AI can import this CSV from the same `autofleet-desktop` container through its Research Bridge tab. The import is read-only and reports descriptive run statistics; it does not send commands to AutoFleet.
+
 ## Offline tests
 
 From the repository directory, using Python 3.8 or later:
 
 ```bash
 python3 autofleet_go_to.py --self-test
+python3 -m unittest -v test_experiment_logger
 ```
 
-All 16 tests passed during development. They cover turning direction, angle wrapping, arrival, speed limits, quaternion handling, stopping decisions, and convergence in a simple motion model. They also check that named targets reach the controller with the correct coordinates, coordinate commands still work, invalid arguments are rejected before ROS starts, and listing destinations does not start ROS. ROS and Gazebo are not required for these tests; they do not test live message transport or obstacle handling.
+All 16 controller tests and 8 experiment-logger tests passed during development. They cover turning direction, angle wrapping, arrival, speed limits, quaternion handling, stopping decisions, and convergence in a simple motion model. They also check that named targets reach the controller with the correct coordinates, coordinate commands still work, invalid arguments are rejected before ROS starts, and listing destinations does not start ROS. ROS and Gazebo are not required for these tests; they do not test live message transport or obstacle handling.
 
 ## Troubleshooting
 
