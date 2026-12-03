@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/27201d6c-e82b-4532-8220-4e403787ac76
 
 A ROS 2 learning project that drives a simulated differential-drive vehicle to an `(x, y)` target using position feedback.
 
-The current demo uses **ROS 2 Humble**, **Gazebo Fortress**, and **Python**, running in Docker on an **Apple silicon Mac**. It controls the blue vehicle in the upstream `ros_gz_sim_demos` world.
+The current demo uses **ROS 2 Humble**, **Gazebo Fortress**, and **Python**, running in Docker on an **Apple silicon Mac**. It uses the checked-in `simulation/worlds/autofleet_single_robot.sdf` world with exactly one blue differential-drive robot and a ROS-Gazebo bridge.
 
 ## What works
 
@@ -44,6 +44,8 @@ Target coordinates use the incoming odometry frame, observed as `vehicle_blue/od
 | `autofleet_go_to.py` | Coordinate controller, safe-stop handling and offline controller tests. |
 | `experiment_logger.py` | Records each completed controller run to `experiments/navigation_runs.csv`, including outcome, duration, path length, final odometry error, frame and sample count. |
 | `test_experiment_logger.py` | Offline tests for experiment metric validation and CSV persistence. |
+| `simulation/worlds/autofleet_single_robot.sdf` | Single-blue-robot Gazebo world shared with the RoboFix integration profile; odometry plugin baseline is 20 Hz. |
+| `tests/test_single_robot_world.py` | Checks that the world contains one blue robot and the expected DiffDrive configuration. |
 | `ros_action_bridge.py` | Earlier experiment that publishes one `PoseStamped` goal to `/goal_pose`. It does not drive this demo. |
 | `.devcontainer/` | Earlier development-container scaffold. The Mac workflow below uses a desktop image directly. |
 
@@ -103,6 +105,8 @@ While still in the cloned repository directory, copy the controller into Ubuntu:
 
 ```bash
 docker cp autofleet_go_to.py autofleet-desktop:/home/ubuntu/autofleet_go_to.py
+docker cp experiment_logger.py autofleet-desktop:/home/ubuntu/experiment_logger.py
+docker cp simulation/worlds/autofleet_single_robot.sdf autofleet-desktop:/home/ubuntu/autofleet_single_robot.sdf
 ```
 
 Install the simulation packages once, using the Mac Terminal:
@@ -128,22 +132,25 @@ When the prompt shows `ubuntu@...`, run:
 source /opt/ros/humble/setup.bash
 export DISPLAY=:1
 export LIBGL_ALWAYS_SOFTWARE=1
-ros2 launch ros_gz_sim_demos diff_drive.launch.py rviz:=false
+ros2 launch ros_gz_sim gz_sim.launch.py gz_args:="-r /home/ubuntu/autofleet_single_robot.sdf"
 ```
 
-Gazebo should appear in the browser desktop with blue and green vehicles. Keep this terminal open and the simulation unpaused. If this demo is already running, use the existing instance.
+Gazebo should appear in the browser desktop with exactly one blue robot. Keep this terminal open and the simulation unpaused.
 
-### 4. Drive to a target
-
-Open a **second Mac Terminal window** and enter the same container:
+Open a **second Mac Terminal window**, enter the container, and start the bridge for the blue robot only:
 
 ```bash
 docker exec -it --user ubuntu autofleet-desktop bash
+source /opt/ros/humble/setup.bash
+ros2 run ros_gz_bridge parameter_bridge \
+  '/model/vehicle_blue/cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist' \
+  '/model/vehicle_blue/odometry@nav_msgs/msg/Odometry@gz.msgs.Odometry'
 ```
 
-In this second Ubuntu shell:
+Keep the bridge running. Open a **third Mac Terminal window** and enter the container again:
 
 ```bash
+docker exec -it --user ubuntu autofleet-desktop bash
 source /opt/ros/humble/setup.bash
 python3 /home/ubuntu/autofleet_go_to.py --destination loading_bay
 ```
@@ -191,6 +198,22 @@ Both reported errors were within the configured **10 cm arrival tolerance**. Dur
 
 These are individual observations based on the controller's odometry feedback. They do not establish repeatability or accuracy against an independent ground-truth measurement. An earlier coordinate-command run (`--x 0.0 --y 1.0`) reported a 0.037 m (3.7 cm) target error.
 
+### Single-robot cross-project smoke test (2026-12-03)
+
+AutoFleet-Edge was run against the single-blue-robot Gazebo world. The `loading_bay` target was reached according to the controller's 0.10 m odometry tolerance, and the completed run was imported by RoboFix AI.
+
+| Metric | Observed value |
+|---|---:|
+| Controller outcome | `ARRIVED` |
+| Final odometry target error | 0.0975 m |
+| Duration | 8.9064 s |
+| Estimated path length | 0.9043 m |
+| Odometry samples | 73 |
+| Post-run measured velocity | 0 m/s linear and 0 rad/s angular |
+| RoboFix import | 1 valid run, 0 rejected rows |
+
+This is one smoke test, not a repeatability study or a comparison against a baseline. The final error is odometry-derived; no independent ground-truth measurement or obstacle-avoidance test was performed.
+
 ## Experiment logging and research evaluation
 
 The controller records a completed run after fresh odometry and a velocity subscriber are available. The CSV is appended inside the container at `/home/ubuntu/experiments/navigation_runs.csv` when the documented shell workflow is used. Each row contains the run ID, UTC timestamps, target and initial/final odometry positions, odometry frame, elapsed time, estimated path length, final target error, controller outcome and odometry sample count.
@@ -205,10 +228,10 @@ From the repository directory, using Python 3.8 or later:
 
 ```bash
 python3 autofleet_go_to.py --self-test
-python3 -m unittest -v test_experiment_logger
+python3 -m pytest -q
 ```
 
-All 16 controller tests and 8 experiment-logger tests passed during development. They cover turning direction, angle wrapping, arrival, speed limits, quaternion handling, stopping decisions, and convergence in a simple motion model. They also check that named targets reach the controller with the correct coordinates, coordinate commands still work, invalid arguments are rejected before ROS starts, and listing destinations does not start ROS. ROS and Gazebo are not required for these tests; they do not test live message transport or obstacle handling.
+All 16 controller self-tests and 11 pytest tests (experiment logging and single-robot world configuration) passed during development. They cover turning direction, angle wrapping, arrival, speed limits, quaternion handling, stopping decisions, and convergence in a simple motion model. They also check that named targets reach the controller with the correct coordinates, coordinate commands still work, invalid arguments are rejected before ROS starts, and listing destinations does not start ROS. ROS and Gazebo are not required for these tests; they do not test live message transport or obstacle handling.
 
 ## Troubleshooting
 
