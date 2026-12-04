@@ -272,6 +272,7 @@ def run_ros(goal, timeout):
         print("Run this inside the ROS container after: source /opt/ros/humble/setup.bash", file=sys.stderr)
         return 2
 
+    from experiment_logger import ExperimentRecorder
     class Navigator(Node):
         def __init__(self):
             super().__init__("autofleet_go_to")
@@ -320,6 +321,9 @@ def run_ros(goal, timeout):
     previous = {sig: signal.signal(sig, cancel) for sig in (signal.SIGINT, signal.SIGTERM)}
     node = None
     outcome = 2
+    run_status = "STARTUP_FAILED"
+    recorder = None
+    last_recorded_stamp = None
     try:
         node = Navigator()
         print("SIMULATION ONLY: stop all other blue-vehicle command publishers.", flush=True)
@@ -338,6 +342,7 @@ def run_ros(goal, timeout):
             next_tick = now + 0.1
             if node.fault:
                 print("STOPPED: " + node.fault, flush=True)
+                run_status = "ODOMETRY_FAULT"
                 break
 
             ready = node.publisher.get_subscription_count() > 0
@@ -346,6 +351,14 @@ def run_ros(goal, timeout):
                 fresh = node.received_at is not None and now - node.received_at <= STALE_AFTER
                 if fresh and ready:
                     started_at = now
+                    recorder = ExperimentRecorder(
+                        goal=goal,
+                        initial_pose=node.pose,
+                        frame=node.frame,
+                        started_at=started_at,
+                    )
+                    last_recorded_stamp = node.last_stamp
+                    run_status = "RUNNING"
                     print("TARGET x={:.2f}, y={:.2f} m in frame '{}'".format(*goal, node.frame), flush=True)
                 elif now - waiting_since > STARTUP_TIMEOUT:
                     print("STOPPED: no fresh odometry or velocity subscriber. Check Gazebo and its bridge.", flush=True)
@@ -353,6 +366,9 @@ def run_ros(goal, timeout):
                 else:
                     continue
 
+            if recorder is not None and node.last_stamp != last_recorded_stamp:
+                recorder.add_pose(node.pose)
+                last_recorded_stamp = node.last_stamp
             c = decide(node.pose, goal, feedback_age=now-node.received_at,
                        elapsed=now-started_at, timeout=timeout, bridge_ready=ready)
             node.send(c.forward, c.turn)
@@ -360,22 +376,43 @@ def run_ros(goal, timeout):
                 print("ARRIVED: x={:.3f}, y={:.3f}; target error={:.3f} m. Stopping.".format(
                     node.pose[0], node.pose[1], c.distance), flush=True)
                 outcome = 0
+                run_status = "ARRIVED"
                 break
             if c.status != "MOVING":
                 print("STOPPED: {}. Check the simulation before rerunning.".format(c.status), flush=True)
+                run_status = c.status
                 break
             if now >= next_report:
                 print("MOVING: remaining={:.2f} m, forward={:.2f} m/s, turn={:.2f} rad/s".format(
                     c.distance, c.forward, c.turn), flush=True)
                 next_report = now + 1.0
 
+        if not cancelled and run_status == "RUNNING":
+            run_status = "ROS_SHUTDOWN"
         if cancelled:
             print("CANCELLED: sending stop commands.", flush=True)
+            run_status = "CANCELLED"
             outcome = 130
     except Exception as exc:
         print("STOPPED: {}: {}".format(type(exc).__name__, exc), file=sys.stderr, flush=True)
+        run_status = "ERROR"
         outcome = 2
     finally:
+        if recorder is not None and node is not None and node.pose is not None:
+            try:
+                row = recorder.finish(node.pose, run_status)
+                print(
+                    "EXPERIMENT SAVED: {} | outcome={} | duration={:.3f}s | path={:.3f}m | error={:.3f}m".format(
+                        recorder.csv_path,
+                        row["outcome"],
+                        row["duration_s"],
+                        row["path_length_m"],
+                        row["final_error_m"],
+                    ),
+                    flush=True,
+                )
+            except Exception as log_exc:
+                print("EXPERIMENT LOGGING FAILED: {}".format(log_exc), file=sys.stderr, flush=True)
         if node is not None:
             # Repeat the stop to give discovery/transport time to deliver it.
             for _ in range(10):
