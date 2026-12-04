@@ -12,7 +12,7 @@
 
 The local 42-second alternate/draft capture is preserved separately and is not presented as the final demo.
 
-Latest integrated development: [AutoFleet-Edge physical AI integration branch](https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration). The connected [RoboFix AI public repository](https://github.com/abhi1228-DAM/robofix-ai) now opens on the updated default branch; see its [SLAM + Nav2 runtime evidence](https://github.com/abhi1228-DAM/robofix-ai/blob/main/docs/PHYSICAL_AI_INTEGRATION.md).
+Latest integrated development: [AutoFleet-Edge physical AI integration branch](https://github.com/abhi1228-DAM/autofleet-edge/tree/feature/physical-ai-integration). The connected [RoboFix AI public repository](https://github.com/abhi1228-DAM/robofix-edge-2.0) now opens on the updated default branch; see its [SLAM + Nav2 runtime evidence](https://github.com/abhi1228-DAM/robofix-edge-2.0/blob/main/docs/PHYSICAL_AI_INTEGRATION.md).
 
 A ROS 2 learning project that drives a simulated differential-drive vehicle to an `(x, y)` target using position feedback.
 
